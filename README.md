@@ -1,29 +1,96 @@
 # ZeroGrid
 
-Peer-to-peer file sharing with a React/Vite client and a Node signaling server.
+Send files between two browsers using a room code, invite link, or QR code. Neither person needs an account or a desktop app.
+
+**[Try ZeroGrid](https://zerogrid-sigma.vercel.app/)** · [Run locally](#run-locally) · [How it works](#how-it-works) · [Deploy](#deploy-on-vercel)
+
+![ZeroGrid Send screen with the file drop area](docs/send.png)
+
+## Share a file
+
+1. **Sender** — Choose **Send** and drop files into the panel. Review the list, remove anything you don’t need, then start the transfer.
+2. **Pair** — Share the six-digit code or invite link privately, or let the receiver scan the QR code. A new production room can take about two minutes to prepare.
+3. **Receiver** — Open the link or enter the code under **Receive**. Keep both tabs open until the transfer finishes, then save each file.
+
+<details>
+<summary>See the Receive screen</summary>
+
+![ZeroGrid Receive screen with room code entry](docs/receive.png)
+
+</details>
+
+## How it works
+
+The signaling service introduces the browsers. File bytes travel over a WebRTC data channel, either directly or through a TURN relay. The signaling API does not store files.
+
+```mermaid
+flowchart TB
+  A[Sender] <-->|Offer and answer| S[Room and signaling API]
+  B[Receiver] <-->|Offer and answer| S
+  S --> D[(Room state)]
+  A <-->|Direct WebRTC| B
+  A <-.->|If needed| T[TURN relay]
+  T <-.-> B
+```
+
+The sender splits files into 16 KiB chunks and pauses when the outgoing buffer grows too large. The receiver assembles the chunks in browser memory and acknowledges receipt. A completed transfer means the browser received the data. Saving it to disk is a separate step.
+
+| Current limit | What to expect |
+| --- | --- |
+| 100 files, 512 MiB total | Split larger selections into smaller batches. |
+| Browser memory | Smaller transfers may work better on phones. |
+| 10-minute room lifetime | Create a fresh room if pairing expires. |
+| Relay availability | Quotas and network restrictions can prevent a connection. |
+
+Keep the invite private. Anyone with the code may be able to join first. A successful cross-network transfer alone does not identify whether the connection used TURN.
 
 ## Run locally
 
-From the `zerogrid` directory, run `npm install` once. In one terminal run `npm run server`; in another run `npm run dev`. Open the printed Vite URL in two tabs. Vite proxies `/api` to the signaling server at 127.0.0.1:3001.
+Use Node.js 22.12+ or 24 with npm. From a terminal, run
 
-Choose files in Send, start the transfer and share the code or invite link. Keep the sender tab open. In Receive, enter the code or link and save each file after completion.
+```sh
+git clone https://github.com/VANSH-7474/zerogrid.git
+cd zerogrid
+npm ci
+npm run server
+```
 
-## Architecture
+In a second terminal in the same folder, run
 
-`server/index.cjs` exchanges WebRTC offers and answers in short-lived rooms; it does not receive file bytes. Rooms expire after ten minutes and are lost on restart. Role tokens protect signaling after creating or joining.
+```sh
+npm run dev
+```
 
-`src/transfer.js` sends metadata and 16 KiB chunks over a WebRTC data channel, with backpressure and a receiver acknowledgement.
+Open the Vite URL in two tabs. Send a small file in one tab and join from the other. Vite proxies `/api` to the local Node server on port 3001. Local development uses STUN only. Rooms disappear when the server restarts. A localhost invite won’t open the sender’s server on another device.
 
-## Limits and deployment
+## Deploy on Vercel
 
-Transfers are limited to 100 files and 512 MiB total. Received data is buffered in browser memory. Both peers must remain online. Local development uses STUN only. Production requires a configured Metered TURN relay; preparation takes about two minutes. The free relay quota is shared and counts both ingress and egress, so quota or network restrictions can still prevent a transfer.
+Import the repository as a Vite project with the repository root as the project directory. Use `npm run build` and output directory `dist`. Configure these server-side variables before deploying.
 
-The local setup and localhost links are for one-machine testing. For cross-device use, serve HTTPS and proxy `/api` to the signaling server. The in-memory server and short codes are not hardened for public deployment; add access controls, rate limiting and monitoring first.
+| Variable | Value |
+| --- | --- |
+| `KV_REST_API_URL` | Redis-compatible REST endpoint for room state |
+| `KV_REST_API_TOKEN` | REST access token |
+| `METERED_DOMAIN` | Metered host such as `example.metered.live`, without a URL scheme |
+| `METERED_SECRET_KEY` | Server credential for issuing temporary TURN credentials |
 
-## Production TURN
+Keep secrets out of Git and avoid the client-exposed `VITE_` prefix. Production requests relay credentials before establishing the peer connection. New credentials can require a 130-second wait. The local in-memory server is intended for development.
 
-Configure `METERED_DOMAIN` (the app's `*.metered.live` host) and `METERED_SECRET_KEY` as server-only Vercel environment variables, alongside `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Never put the secret in client code or the repository.
+## Verify changes
 
-The server creates room-scoped credentials expiring after four hours and caches them in the room. The client waits 130 seconds for propagation. Metered Free provides 500 MB/month of shared relay traffic counting both upload and download.
+```sh
+node --test tests/turn-ice.test.mjs
+npm run build
+```
 
-Run `node --test tests/turn-ice.test.mjs` for mocked handler tests. Verify a real TURN-only connection and a transfer across different networks before release.
+The handler tests mock the relay provider and room store. For an end-to-end check, send a small file between Wi-Fi and mobile data, compare the original and received files, and inspect the selected ICE candidate pair to verify relay use.
+
+## Code guide
+
+| Path | Responsibility |
+| --- | --- |
+| `src/components/` | File queue, room screens, progress and downloads |
+| `src/transfer.js` | WebRTC negotiation, chunking and acknowledgements |
+| `server/index.cjs` | Local signaling |
+| `api/` | Production rooms, signaling and TURN credentials |
+| `tests/` | Mocked TURN handler tests |
