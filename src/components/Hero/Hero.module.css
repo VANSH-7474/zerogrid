@@ -1,0 +1,19 @@
+.hero {
+  text-align: center;
+  margin: clamp(32px, 6vh, 76px) auto 30px;
+}
+.hero h1 {
+  font-size: clamp(30px, 6vw, 66px);
+  letter-spacing: -0.055em;
+  font-weight: 680;
+  line-height: 1.1;
+}
+.hero span {
+  color: var(--accent);
+}
+.hero p {
+  font-size: clamp(14px, 2vw, 19px);
+  color: var(--text-secondary);
+  margin-top: 14px;
+  line-height: 1.5;
+}

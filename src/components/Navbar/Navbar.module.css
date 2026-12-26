@@ -1,0 +1,66 @@
+.nav,
+.nav strong,
+.nav div {
+  display: flex;
+  align-items: center;
+}
+.nav {
+  justify-content: space-between;
+  padding: 17px 6%;
+  border-bottom: 1px solid var(--border);
+}
+.nav strong {
+  font-size: 24px;
+  letter-spacing: -1px;
+  gap: 7px;
+}
+.nav img {
+  width: 44px;
+  height: 44px;
+}
+.nav div {
+  gap: 26px;
+  font-size: 14px;
+}
+.nav dialog {
+  margin: auto;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  padding: 28px;
+  width: min(90%, 440px);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+}
+.nav dialog::backdrop {
+  background: #0009;
+  backdrop-filter: blur(6px);
+}
+.nav dialog button {
+  float: right;
+}
+.nav p {
+  line-height: 1.6;
+  margin-top: 16px;
+  color: var(--text-secondary);
+}
+@media (max-width: 600px) {
+  .nav {
+    padding: 12px 4%;
+  }
+  .nav strong {
+    font-size: 19px;
+    gap: 2px;
+  }
+  .nav img {
+    width: 34px;
+    height: 34px;
+  }
+  .nav div {
+    gap: 12px;
+    font-size: 12px;
+  }
+  .nav div button:first-child svg,
+  .nav a {
+    display: none;
+  }
+}

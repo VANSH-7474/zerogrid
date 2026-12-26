@@ -1,0 +1,91 @@
+@import '@fontsource-variable/inter';
+:root {
+  color-scheme: dark;
+  --bg-primary: #0b0d0e;
+  --bg-secondary: #141719;
+  --text-primary: #f5f5f7;
+  --text-secondary: #a7adaf;
+  --accent: #98f5bc;
+  --border: #2b3032;
+  --ink: #092216;
+  --error: #ff9696;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-primary: #f5f8f7;
+  --bg-secondary: white;
+  --text-primary: #141b19;
+  --text-secondary: #535f5a;
+  --accent: #087548;
+  --border: #d3dfda;
+  --ink: white;
+  --error: #ac1e38;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  font-family: 'Inter Variable', sans-serif;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  min-height: 100svh;
+  transition: background-color 0.25s;
+}
+main {
+  width: min(92%, 870px);
+  margin: auto;
+  padding-bottom: 32px;
+}
+button,
+a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  font: inherit;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 520;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+button:hover,
+a:hover {
+  color: var(--accent);
+}
+button {
+  min-height: 40px;
+}
+button.primary {
+  padding: 14px 24px;
+  background: var(--accent);
+  color: var(--ink);
+  border-radius: 14px;
+  font-weight: 650;
+  font-size: 16px;
+}
+button.primary:hover {
+  filter: brightness(1.07);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+[role='alert'] {
+  color: var(--error);
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

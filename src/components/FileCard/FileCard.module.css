@@ -1,0 +1,71 @@
+.fileCard {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 20px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: border-color 0.2s ease;
+}
+
+.fileCard:hover {
+  border: 1px solid var(--accent);
+}
+
+.fileDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.removeButton {
+  background-color: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  border-radius: 8px;
+  transition: color 0.4s ease;
+}
+
+.removeButton:hover {
+  color: #ff5c5c;
+}
+
+.fileDetails p:first-child {
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fileDetails p:last-child {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.fileCard {
+  min-width: 0;
+  padding: 10px 14px;
+}
+.fileCard > svg {
+  flex-shrink: 0;
+}
+.removeButton:hover {
+  background: #ff5c5c18;
+}
+@media (max-width: 520px) {
+  .fileCard {
+    gap: 9px;
+    padding: 8px;
+  }
+  .fileDetails p:first-child {
+    font-size: 14px;
+  }
+}
