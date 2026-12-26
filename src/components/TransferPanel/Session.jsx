@@ -2,6 +2,29 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { startTransfer } from '../../transfer'
 import s from './TransferPanel.module.css'
+import { Download } from 'lucide-react'
+import formatFileSize from '../../utils/formatFileSize'
+
+function Downloads({ files }) {
+  return (
+    <section className={s.list} aria-label="Received files">
+      <p>Download your files before leaving this screen.</p>
+      {files.map(file => (
+        <div key={file.url} className={s.row}>
+          <div>
+            <a className={s.name} href={file.url} download={file.name}>{file.name}</a>
+            <small>{formatFileSize(file.size)}</small>
+          </div>
+          <a className={s.action} href={file.url} download={file.name}
+             aria-label={'Download ' + file.name}>
+            <Download size={19} aria-hidden="true" /> Download
+          </a>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 export default function Session({ session, files, close }) {
   const { direction, code } = session
   const send = direction === 'send'
@@ -53,14 +76,10 @@ export default function Session({ session, files, close }) {
           <p>{Math.round(stats.fraction * 100)}% · {Math.round(stats.speed / 1024)} KiB/s</p>
         </>
       )}
-      {received.length > 0 && (
-        <div>
-          <p>Save received files:</p>
-          {received.map((file, index) => <p key={index}><a href={file.url} download={file.name}>{file.name}</a> ({file.size} bytes)</p>)}
-        </div>
-      )}
+      {received.length > 0 && <Downloads files={received} />}
       {error && <p role="alert">{error}</p>}
       <button onClick={close}>{done || error ? 'Done' : 'Cancel'}</button>
     </div>
   )
 }
+
