@@ -7,10 +7,11 @@ export function createRoomCode() {
 export function startTransfer({ direction, code, files, onStatus, onReady, onProgress, onFile, onComplete, onError }) {
   let cancelled = false, finished = false, token = '', pc, channel
   let transferred = 0, total = 0, started = 0, current = null
+  const lan = import.meta.env.MODE === "lan"
   const room = `/api/rooms/${code}`
   const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
   async function api(path, method = 'GET', body) {
-    const response = await fetch(path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { 'x-room-token': token } : {}) }, body: body ? JSON.stringify(body) : undefined })
+    const response = await fetch(lan ? "." + path : path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { 'x-room-token': token } : {}) }, body: body ? JSON.stringify(body) : undefined })
     const data = await response.json()
     if (!response.ok) throw new Error(data.error || `Server error ${response.status}`)
     return data
@@ -39,11 +40,11 @@ export function startTransfer({ direction, code, files, onStatus, onReady, onPro
       channel.send(JSON.stringify({ type: 'file', name: file.name, size: file.size, mime: file.type }))
       for (let offset = 0; offset < file.size; offset += 16384) {
         while (channel.bufferedAmount > 1048576) {
-          if (cancelled || channel.readyState !== 'open') return
+          if (cancelled || (channel.readyState !== 'open' && channel.readyState !== 1)) return
           await pause(50)
         }
         const chunk = await file.slice(offset, offset + 16384).arrayBuffer()
-        if (cancelled || channel.readyState !== 'open') return
+        if (cancelled || (channel.readyState !== 'open' && channel.readyState !== 1)) return
         channel.send(chunk)
         transferred += chunk.byteLength
         progress()
@@ -115,7 +116,7 @@ export function startTransfer({ direction, code, files, onStatus, onReady, onPro
     while (!cancelled && Date.now() < deadline) {
       const { signal } = await api(`${room}/signal`)
       if (signal) return signal
-      await pause(2000)
+      await pause(lan ? 500 : 2000)
     }
     if (!cancelled) throw new Error('Session timed out')
     return null
@@ -130,8 +131,24 @@ export function startTransfer({ direction, code, files, onStatus, onReady, onPro
     const result = direction === 'send' ? await api('/api/rooms', 'POST', { code }) : await api(`${room}/join`, 'POST')
     token = result.token
     if (cancelled) { api(room, 'DELETE').catch(() => {}); return }
-    let iceServers = [{ urls: 'stun:stun.l.google.com:19302' }]
-    if (import.meta.env.PROD) {
+    if(lan && location.pathname.startsWith('/local/')){
+      const ws=new WebSocket('ws://'+location.host+location.pathname+'pipe')
+      bindChannel(ws)
+      const begin=ws.onopen, handle=ws.onmessage
+      ws.onopen=()=>{
+        ws.send(JSON.stringify({code,token}))
+        if(direction==='send')onReady(code)
+        onStatus('Waiting for peer · Local host mode')
+      }
+      ws.onmessage=e=>{
+        if(e.data==='ready'){ ws.onmessage=handle; begin() }
+        else fail(new Error('Unexpected handshake'))
+      }
+      return
+    }
+    if (lan) onStatus('Finding your peer on the local network')
+    let iceServers = lan ? [] : [{ urls: 'stun:stun.l.google.com:19302' }]
+    if (!lan && import.meta.env.PROD) {
       onStatus('Preparing relay (about 2 minutes)')
       const relay = await api(`${room}/ice`, 'POST')
       if (!Array.isArray(relay.iceServers) || !Number.isFinite(relay.waitMs)) throw new Error('Relay unavailable')

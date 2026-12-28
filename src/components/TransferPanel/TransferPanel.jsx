@@ -83,7 +83,11 @@ export default function TransferPanel() {
       )}
       <p className={s.note}>
         <FlaskConical size={15} />
-        Transfers may use a relay. Shared relay quota: 500 MB/month (upload + download).
+        {import.meta.env.MODE === 'lan'
+          ? location.pathname.startsWith('/local/')
+            ? 'Compatibility mode · Unencrypted via laptop. Non-sensitive files only.'
+            : 'Direct WebRTC · Keep both devices on the same private network.'
+          : 'Transfers may use a relay. Shared relay quota: 500 MB/month (upload + download).'}
       </p>
     </section>
   )

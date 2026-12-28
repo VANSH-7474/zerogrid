@@ -5,7 +5,7 @@ export default function Hero() {
       <h1>
         Share files directly<span>.</span>
       </h1>
-      <p>Peer-to-peer file sharing. No account needed.</p>
+      <p>{import.meta.env.MODE === 'lan' ? 'Offline LAN · Trusted Wi-Fi or hotspot only' : 'Peer-to-peer file sharing. No account needed.'}</p>
     </header>
   )
 }

@@ -15,7 +15,8 @@ async function body(req) {
         data += chunk;
         if (data.length > 100000) throw Error('too large')
     } return data ? JSON.parse(data) : {}
-} http.createServer(async (req, res) => {
+}
+async function signal(req, res) {
     try {
         const path = new URL(req.url, 'http://localhost').pathname;
         if (req.method === 'GET' && path === '/api/health') return reply(res, 200, { ok: true });
@@ -53,4 +54,7 @@ async function body(req) {
             return reply(res, 200, { ok: true })
         } return fail(res, 404, 'Not found')
     } catch (error) { return fail(res, 400, 'Invalid request') }
-}).listen(3001, '127.0.0.1', () => console.log('ZeroGrid signaling on http://127.0.0.1:3001'));
+}
+signal.rooms = rooms
+module.exports = signal
+if (require.main === module) http.createServer(signal).listen(3001, '127.0.0.1', () => console.log('ZeroGrid signaling on http://127.0.0.1:3001'));

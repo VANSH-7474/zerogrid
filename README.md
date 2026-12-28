@@ -6,6 +6,25 @@ Send files between two browsers using a room code, invite link, or QR code. Neit
 
 ![ZeroGrid Send screen with the file drop area](docs/send.png)
 
+## Share without internet
+
+Prepare the host laptop once while online with Node.js 22.12+ and npm.
+
+    npm ci
+    npm run build:lan
+
+Connect both devices to a trusted private Wi-Fi network or hotspot. Internet access is optional. On the laptop run:
+
+    npm run lan
+
+Choose the adapter shared with the other device. Open the printed private URL, select files and start sending. Scan the invite QR on the receiver or paste the full invite link. Choose **Start receive**, then **Download**. A room code alone on the public website will not work. Keep both pages open. Stop the host with Ctrl+C.
+
+The local build uses no cloud signaling, STUN or TURN services. The laptop serves the UI and pairing over HTTP, so use a trusted network and keep the link private. WebRTC carries file data. Never expose port 4180 publicly. Guest network isolation, firewalls or browser restrictions can prevent direct connections. Rebuild after changing the frontend. The regular Vercel build remains separate.
+
+If direct pairing stalls, stop the host, run **npm run lan:compat** and use the new URL. This optional mode forwards **unencrypted** file data through the laptop over local WebSockets. Use only non-sensitive files on a trusted private hotspot. Connections expire after ten minutes. There is no automatic fallback.
+
+For browser smoke tests install Chrome and run `npm install --no-save --package-lock=false playwright-core` after building LAN. Run `node tests/lan-browser.cjs --compat` and `node tests/lan-browser.cjs`. The direct loopback test disables Chrome mDNS address masking for that test process only. Verify real devices separately.
+
 ## Share a file
 
 1. **Sender** — Choose **Send** and drop files into the panel. Review the list, remove anything you don’t need, then start the transfer.
