@@ -1,78 +1,100 @@
 # ZeroGrid
 
-Send files between two browsers using a room code, invite link, or QR code. Neither person needs an account or a desktop app.
+**Share files across the internet or on a private hotspot with mobile data turned off.** No account required. For offline trips, open the app on both devices before you leave.
 
-**[Try ZeroGrid](https://zerogrid-sigma.vercel.app/)** · [Run locally](#run-locally) · [How it works](#how-it-works) · [Deploy](#deploy-on-vercel)
+[![License MIT](https://img.shields.io/badge/license-MIT-98f5bc)](LICENSE)
+[![WebRTC](https://img.shields.io/badge/transfer-WebRTC-252a2c)](#how-it-works)
+[![Offline PWA](https://img.shields.io/badge/PWA-offline_ready-98f5bc)](#install-for-offline-use)
 
-![ZeroGrid Send screen with the file drop area](docs/send.png)
+**[Open ZeroGrid](https://zerogrid-sigma.vercel.app/)** · [Install](#install-for-offline-use) · [Host on a laptop](#host-on-a-laptop) · [Run locally](#run-locally)
 
-## Offline in the installed web app
+![ZeroGrid Send screen showing the mode switch and file drop area](docs/send.png)
 
-1. While online, open the HTTPS site on both devices. Install it from the browser menu (iOS uses Share → Add to Home Screen). Launch the installed app online once on each device and wait for **Ready offline**.
-2. Join the same private Wi-Fi or hotspot. Select **Offline** on both devices.
-3. Sender chooses files and starts sending. Receiver selects **Receive → Start offline receive → Scan sender QR** inside ZeroGrid.
-4. Sender selects **Scan reply QR** and scans the receiver’s screen. Keep both apps open until complete, then choose **Download**. If a camera is unavailable, import a QR screenshot or exchange the full pairing text through a trusted local channel.
+## Choose a mode
 
-Only exchange codes with your intended peer. Pairing data includes temporary connection details. Camera frames are decoded locally. This mode uses direct WebRTC without cloud signaling or relay. It needs a recent browser with service workers and compression streams. Clearing site data or browser storage eviction requires another online visit. Some hotspots block device discovery. If this happens, try the laptop-hosted option below. The normal six-digit code and invite link only work in Online mode.
+| Mode | When to use it | Internet during transfer | Pairing |
+| --- | --- | --- | --- |
+| [Online](#share-online) | Devices are on different networks | Required | Six-digit code, invite link or one QR |
+| [Offline](#share-offline) | Both devices have ZeroGrid cached and share Wi-Fi or a hotspot | No | Two QR scans inside ZeroGrid |
+| [Laptop-hosted LAN](#host-on-a-laptop) | One device has no cached app and a laptop is prepared | No | Private local URL and invite QR |
 
-Test with Chrome installed using `npm run build` followed by `node tests/offline.mjs`. The test stops the page server, reloads two cached browsers, exchanges rendered QR images and checks downloaded bytes. It uses the same test-only Chrome mDNS flag as the LAN test.
+**Limits** · Up to 100 files and 512 MiB total per transfer. Files are assembled in browser memory, so use smaller batches on phones. Keep both apps open and awake. Once the transfer completes, select **Download** for each file before closing the page.
 
-## Share without internet
+## Install for offline use
 
-Prepare the host laptop once while online with Node.js 22.12+ and npm.
+While connected to the internet, open [ZeroGrid](https://zerogrid-sigma.vercel.app/) on **both devices**.
 
-    npm ci
-    npm run build:lan
+| Device | Installation steps |
+| --- | --- |
+| [Android · Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en) | Open the three-dot menu, choose **Install and create shortcut** or **Add to Home screen**, then **Install**. |
+| [iPhone · Safari](https://support.apple.com/guide/iphone/iphea86e5236/ios) | Tap **Share**, choose **Add to Home Screen**, enable **Open as Web App** if shown, then tap **Add**. |
+| [Desktop · Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DDesktop&hl=en) | Use the install icon in the address bar or open **More → Cast, save, and share → Install page as app**. |
 
-Connect both devices to a trusted private Wi-Fi network or hotspot. Internet access is optional. On the laptop run:
+Launch each installed app while still online and wait for **Ready offline**. This means the app is cached. It does not guarantee that the network allows direct connections. Before travelling, turn off mobile data and try a small file. Clearing site data or browser storage eviction may require another online visit.
 
-    npm run lan
+## Share offline
 
-Choose the adapter shared with the other device. Open the printed private URL, select files and start sending. Scan the invite QR on the receiver or paste the full invite link. Choose **Start receive**, then **Download**. A room code alone on the public website will not work. Keep both pages open. Stop the host with Ctrl+C.
+Connect both devices to the same private Wi-Fi or hotspot and select **Offline** on both. Use the scanner **inside ZeroGrid**. The QR codes contain connection details and are only for the intended peer.
 
-The local build uses no cloud signaling, STUN or TURN services. The laptop serves the UI and pairing over HTTP, so use a trusted network and keep the link private. WebRTC carries file data. Never expose port 4180 publicly. Guest network isolation, firewalls or browser restrictions can prevent direct connections. Rebuild after changing the frontend. The regular Vercel build remains separate.
+1. **Sender** — Select **Send**, choose files and press **Start send**. Leave the first QR visible.
+2. **Receiver** — Select **Receive → Start offline receive → Scan sender QR**. Allow camera access and scan the first screen. A reply QR appears.
+3. **Sender** — Select **Scan reply QR** and scan the receiver’s screen.
+4. **Receiver** — When the transfer completes, select **Download**.
 
-If direct pairing stalls, stop the host, run **npm run lan:compat** and use the new URL. This optional mode forwards **unencrypted** file data through the laptop over local WebSockets. Use only non-sensitive files on a trusted private hotspot. Connections expire after ten minutes. There is no automatic fallback.
+![Offline Receive screen showing Pair nearby and Start offline receive](docs/offline.png)
 
-For browser smoke tests install Chrome and run `npm install --no-save --package-lock=false playwright-core` after building LAN. Run `node tests/lan-browser.cjs --compat` and `node tests/lan-browser.cjs`. The direct loopback test disables Chrome mDNS address masking for that test process only. Verify real devices separately.
+**No camera?** Use **Import QR image** with a screenshot, or expand **Use pairing text** and exchange the complete codes through a trusted local channel. Camera frames are decoded on the device.
 
-## Share a file
+**Stuck connecting?** Check both devices are on the same network. Guest networks and some hotspots isolate clients. Try another private network or the laptop-hosted option. Use a recent browser with service workers, WebRTC and compression streams.
 
-1. **Sender** — Choose **Send** and drop files into the panel. Review the list, remove anything you don’t need, then start the transfer.
-2. **Pair** — Share the six-digit code or invite link privately, or let the receiver scan the QR code. A new production room can take about two minutes to prepare.
-3. **Receiver** — Open the link or enter the code under **Receive**. Keep both tabs open until the transfer finishes, then save each file.
+## Share online
+
+1. Choose **Online → Send**, select files and start sending. Preparing the relay can take about two minutes.
+2. Share the invite link, QR or six-digit code privately. Someone else with the code could join first. Create a fresh room if the ten-minute pairing window expires.
+3. The receiver opens the invite or enters the code under **Online → Receive**, selects **Start receive** and downloads each file after completion.
 
 <details>
-<summary>See the Receive screen</summary>
+<summary>See the online Receive screen</summary>
 
-![ZeroGrid Receive screen with room code entry](docs/receive.png)
+![Online Receive screen showing the room code field](docs/receive.png)
 
 </details>
 
 ## How it works
 
-The signaling service introduces the browsers. File bytes travel over a WebRTC data channel, either directly or through a TURN relay. The signaling API does not store files.
+Pairing exchanges connection details. The file transfer uses a separate WebRTC data channel in the three standard modes.
 
 ```mermaid
-flowchart TB
-  A[Sender] <-->|Offer and answer| S[Room and signaling API]
-  B[Receiver] <-->|Offer and answer| S
-  S --> D[(Room state)]
-  A <-->|Direct WebRTC| B
-  A <-.->|If needed| T[TURN relay]
-  T <-.-> B
+flowchart TD
+  A{Pairing mode} -->|Online| B[Cloud room and signaling API]
+  A -->|Offline| C[Exchange offer and reply QR codes]
+  A -->|Laptop LAN| D[Local signaling on the laptop]
+  B --> E[Direct WebRTC]
+  B --> F[WebRTC via TURN if needed]
+  C --> E
+  D --> E
+  E --> G[Receiver assembles files in memory]
+  F --> G
+  G --> H[Download each file]
 ```
 
-The sender splits files into 16 KiB chunks and pauses when the outgoing buffer grows too large. The receiver assembles the chunks in browser memory and acknowledges receipt. A completed transfer means the browser received the data. Saving it to disk is a separate step.
+The sender splits files into 16 KiB chunks and pauses when the outgoing buffer grows too large. The receiver acknowledges completion. The signaling API does not store files. Only Online mode uses the cloud relay, subject to quota and network availability. The offline app caches its interface and QR decoder, excluding file data and API responses.
 
-| Current limit | What to expect |
-| --- | --- |
-| 100 files, 512 MiB total | Split larger selections into smaller batches. |
-| Browser memory | Smaller transfers may work better on phones. |
-| 10-minute room lifetime | Create a fresh room if pairing expires. |
-| Relay availability | Quotas and network restrictions can prevent a connection. |
+## Host on a laptop
 
-Keep the invite private. Anyone with the code may be able to join first. A successful cross-network transfer alone does not identify whether the connection used TURN.
+Prepare once while online with Node.js 22.12+ or 24 and npm. From the repository root run
+
+```sh
+npm ci
+npm run build:lan
+```
+
+On the shared private network, run `npm run lan`. Choose the matching adapter if prompted. Open the printed URL on the sender, choose files and start sending. Scan the invite QR on the receiver or paste the full link. Select **Start receive**, then **Download**. The public site cannot join a laptop room using its six-digit code.
+
+The laptop serves the app and pairing over HTTP. Use a trusted network, keep the link private and never expose port 4180 publicly. Stop the host with Ctrl+C. Rebuild after frontend changes.
+
+> [!WARNING]
+> If direct pairing fails, stop the host and run `npm run lan:compat`. Use the new URL. This optional fallback forwards **unencrypted file data** through the laptop over local WebSockets. Use only non-sensitive files on a trusted private hotspot. Connections expire after ten minutes. ZeroGrid never switches to this mode automatically.
 
 ## Run locally
 
@@ -104,23 +126,38 @@ Import the repository as a Vite project with the repository root as the project 
 | `METERED_DOMAIN` | Metered host such as `example.metered.live`, without a URL scheme |
 | `METERED_SECRET_KEY` | Server credential for issuing temporary TURN credentials |
 
-Keep secrets out of Git and avoid the client-exposed `VITE_` prefix. Production requests relay credentials before establishing the peer connection. New credentials can require a 130-second wait. The local in-memory server is intended for development.
+Keep secrets out of Git and avoid the client-exposed `VITE_` prefix. Online mode in production requests relay credentials before establishing the peer connection. New credentials can require a 130-second wait. The local in-memory server is intended for development.
 
 ## Verify changes
+
+After `npm ci`, install Chrome for the browser checks and run
 
 ```sh
 node --test tests/turn-ice.test.mjs
 npm run build
+node tests/offline.mjs
+node tests/offline.mjs --camera
+npm run build:lan
+node tests/lan-browser.cjs
+node tests/lan-browser.cjs --compat
 ```
 
-The handler tests mock the relay provider and room store. For an end-to-end check, send a small file between Wi-Fi and mobile data, compare the original and received files, and inspect the selected ICE candidate pair to verify relay use.
+The TURN tests mock the provider and room store. The offline tests stop the web server, reload two cached browsers, exchange QR images or simulated camera frames and compare downloaded bytes. The direct loopback tests disable Chrome mDNS address masking for the test process only.
+
+Before a release, repeat the offline transfer on two physical devices with mobile data off. Separately test Online mode across networks and inspect the selected ICE candidate pair to confirm whether TURN was used.
 
 ## Code guide
 
 | Path | Responsibility |
 | --- | --- |
-| `src/components/` | File queue, room screens, progress and downloads |
+| `src/components/` | File queue, pairing screens, progress and downloads |
 | `src/transfer.js` | WebRTC negotiation, chunking and acknowledgements |
-| `server/index.cjs` | Local signaling |
-| `api/` | Production rooms, signaling and TURN credentials |
-| `tests/` | Mocked TURN handler tests |
+| `src/signal.js` | Offline pairing data encoding and decoding |
+| `sw.template.js`, `vite.config.js` | Production offline cache and build configuration |
+| `host.cjs`, `server/` | Laptop hosting, local signaling and optional compatibility relay |
+| `api/` | Online rooms, signaling and TURN credentials |
+| `tests/` | TURN handler and browser transfer tests |
+
+## License
+
+[MIT](LICENSE) · Vansh (VANSH-7474)
