@@ -1,11 +1,13 @@
+import { encodeSignal } from './signal.js'
 ﻿// WebRTC carries file bytes; the server only exchanges session descriptions.
 export function createRoomCode() {
   const values = new Uint32Array(1)
   crypto.getRandomValues(values)
   return String(values[0] % 1000000).padStart(6, '0')
 }
-export function startTransfer({ direction, code, files, onStatus, onReady, onProgress, onFile, onComplete, onError }) {
+export function startTransfer({ direction, code, files, pair, onStatus, onReady, onProgress, onFile, onComplete, onError }) {
   let cancelled = false, finished = false, token = '', pc, channel
+  let connectionTimer
   let transferred = 0, total = 0, started = 0, current = null
   const lan = import.meta.env.MODE === "lan"
   const room = `/api/rooms/${code}`
@@ -19,6 +21,7 @@ export function startTransfer({ direction, code, files, onStatus, onReady, onPro
   function cleanup() {
     if (cancelled) return
     cancelled = true
+    clearTimeout(connectionTimer)
     if (channel) channel.close()
     if (pc) pc.close()
     if (token) api(room, 'DELETE').catch(() => {})
@@ -87,6 +90,8 @@ export function startTransfer({ direction, code, files, onStatus, onReady, onPro
     channel.binaryType = 'arraybuffer'
     channel.onopen = () => {
       if (cancelled) return
+      clearTimeout(connectionTimer)
+      pair?.(null)
       onStatus('Connected')
       if (direction === 'send') sendFiles().catch(fail)
     }
@@ -126,6 +131,43 @@ export function startTransfer({ direction, code, files, onStatus, onReady, onPro
       if (!files?.length || files.length > 100) throw new Error('Choose 1 to 100 files')
       total = files.reduce((sum, item) => sum + item.file.size, 0)
       if (total > 536870912) throw new Error('Transfer limit is 512 MiB')
+    }
+    if (pair) {
+      const send = direction === 'send'
+      pc = new RTCPeerConnection({ iceServers: [] })
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'failed') fail(new Error('Direct connection failed. Try a private hotspot without client isolation.'))
+      }
+      if (send) bindChannel(pc.createDataChannel('files'))
+      else {
+        pc.ondatachannel = event => bindChannel(event.channel)
+        onStatus('Scan the sender’s QR')
+        const offer = await new Promise(resolve => pair({resolve}))
+        if (cancelled) return
+        await pc.setRemoteDescription(offer)
+      }
+      onStatus('Preparing offline pairing')
+      await pc.setLocalDescription(send ? await pc.createOffer() : await pc.createAnswer())
+      await gather()
+      if (cancelled) return
+      if (!pc.localDescription.sdp.includes('a=candidate:')) throw Error('No local route found. Check Wi-Fi and browser permissions.')
+      const value = await encodeSignal(pc.localDescription)
+      if (cancelled) return
+      if (send) {
+        onStatus('Show this QR to the receiver')
+        const answer = await new Promise(resolve => pair({value,resolve}))
+        if (cancelled) return
+        pair(null)
+        onStatus('Connecting')
+        await pc.setRemoteDescription(answer)
+      } else {
+        onStatus('Show this reply QR to the sender')
+        pair({value})
+      }
+      if (!cancelled && channel?.readyState !== 'open') {
+        connectionTimer = setTimeout(() => fail(Error('Pairing timed out. Retry on the same private hotspot.')), 120000)
+      }
+      return
     }
     onStatus(direction === 'send' ? 'Creating room' : 'Joining room')
     const result = direction === 'send' ? await api('/api/rooms', 'POST', { code }) : await api(`${room}/join`, 'POST')

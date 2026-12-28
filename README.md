@@ -6,6 +6,17 @@ Send files between two browsers using a room code, invite link, or QR code. Neit
 
 ![ZeroGrid Send screen with the file drop area](docs/send.png)
 
+## Offline in the installed web app
+
+1. While online, open the HTTPS site on both devices. Install it from the browser menu (iOS uses Share → Add to Home Screen). Launch the installed app online once on each device and wait for **Ready offline**.
+2. Join the same private Wi-Fi or hotspot. Select **Offline** on both devices.
+3. Sender chooses files and starts sending. Receiver selects **Receive → Start offline receive → Scan sender QR** inside ZeroGrid.
+4. Sender selects **Scan reply QR** and scans the receiver’s screen. Keep both apps open until complete, then choose **Download**. If a camera is unavailable, import a QR screenshot or exchange the full pairing text through a trusted local channel.
+
+Only exchange codes with your intended peer. Pairing data includes temporary connection details. Camera frames are decoded locally. This mode uses direct WebRTC without cloud signaling or relay. It needs a recent browser with service workers and compression streams. Clearing site data or browser storage eviction requires another online visit. Some hotspots block device discovery. If this happens, try the laptop-hosted option below. The normal six-digit code and invite link only work in Online mode.
+
+Test with Chrome installed using `npm run build` followed by `node tests/offline.mjs`. The test stops the page server, reloads two cached browsers, exchanges rendered QR images and checks downloaded bytes. It uses the same test-only Chrome mDNS flag as the LAN test.
+
 ## Share without internet
 
 Prepare the host laptop once while online with Node.js 22.12+ and npm.

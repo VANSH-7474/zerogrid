@@ -158,4 +158,11 @@
   .row .action {
     width: 100%
   }
-}
+}.network,.pair {display:grid;justify-items:center;gap:10px;text-align:center;margin:0 auto 20px;color:var(--text-secondary);font-size:14px;max-width:460px}
+.network div {display:flex;background:var(--bg-secondary);border:1px solid var(--border);padding:4px;border-radius:16px}
+.network button {padding:0 22px;border-radius:12px}
+.network button[aria-pressed=true]{background:var(--accent);color:var(--ink)}
+.pair {width:100%;min-width:0}
+.pair svg,.pair video {width:min(100%,420px);height:auto;border-radius:12px}
+.pair details {width:100%;cursor:pointer}
+.pair textarea {display:block;width:100%;padding:10px;margin-top:8px;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border);border-radius:8px}

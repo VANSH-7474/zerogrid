@@ -1,3 +1,4 @@
+import Pairing from './Pairing'
 ﻿import { useEffect, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { startTransfer } from '../../transfer'
@@ -26,7 +27,8 @@ function Downloads({ files }) {
 }
 
 export default function Session({ session, files, close }) {
-  const { direction, code } = session
+  const [pair, setPair] = useState(null)
+  const { direction, code, offline } = session
   const send = direction === 'send'
   const link = location.origin + location.pathname + '#receive=' + code
   const [status, setStatus] = useState('Starting')
@@ -41,7 +43,7 @@ export default function Session({ session, files, close }) {
     let dispose = () => {}
     const timer = setTimeout(() => {
       dispose = startTransfer({
-        direction, code, files: send ? files : [],
+        direction, code, pair: offline ? setPair : null, files: send ? files : [],
         onStatus: setStatus, onReady: () => setReady(true), onProgress: setStats,
         onFile: ({ name, blob }) => {
           const url = URL.createObjectURL(blob)
@@ -53,7 +55,7 @@ export default function Session({ session, files, close }) {
       })
     }, 0)
     return () => { clearTimeout(timer); dispose(); urls.current.forEach(URL.revokeObjectURL); urls.current = [] }
-  }, [direction, code, files, send])
+  }, [direction, code, files, send, offline])
   async function copyLink() {
     try { await navigator.clipboard.writeText(link); setCopy('copied') }
     catch { setCopy('manual') }
@@ -61,6 +63,7 @@ export default function Session({ session, files, close }) {
   return (
     <div className={s.session} aria-live="polite">
       <h2>{error ? 'Transfer failed' : done ? 'Transfer complete' : status}</h2>
+      {pair && !error && !done && <Pairing key={pair.value || "scan"} pair={pair} />}
       {send && ready && !done && !error && (
         <>
           <QRCodeSVG value={link} size={148} marginSize={3} title="Receive link" />
